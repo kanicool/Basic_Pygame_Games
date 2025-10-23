@@ -42,7 +42,7 @@ class Plane(pygame.sprite.Sprite):
 
 class Meteorite(pygame.sprite.Sprite):
 
-    def __init__(self):
+    def __init__(self, speed_multiplier=6):
         super().__init__()
         self.size = random.randint(50, 200)
         self.health = round(self.size / 100)
@@ -60,7 +60,7 @@ class Meteorite(pygame.sprite.Sprite):
         x = random.randint(50, 750)
         self.rect.centerx = x
         self.rect.centery = -50
-        self.speed = (100 / self.size) * 6
+        self.speed = (100 / self.size) * speed_multiplier
 
         self.points = Decimal(100) / Decimal(self.size)
         self.points = self.points.quantize(Decimal('0.1'))

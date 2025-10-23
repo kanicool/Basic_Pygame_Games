@@ -6,7 +6,7 @@ from text import timed_text, button_input
 from decimal import Decimal
 
 
-WHITE = (255, 255, 255)
+WHITE = (255, 255,255 )
 BLACK = (0, 0, 0)
 WIDTH, HEIGHT = 800, 600
 
@@ -33,25 +33,68 @@ bottom_boundary = Boundary(0, HEIGHT - 10, WIDTH, 10)
 boundary_group = pygame.sprite.Group()
 boundary_group.add(bottom_boundary)
 
+
+frequency = 600  # Meteor spawn frequency in milliseconds
+speed_multiplier = 6  # Initial speed multiplier for meteorites
+goal_points = 100  # Points needed to win the level
+class Levels:
+    current_level = 1 # Making current_level accessible everywhere
+    def __init__(self, level=1):
+        Levels.current_level = level
+       
+    def get_level(self):
+        level_methods = {
+            1: self.level_1,
+            2: self.level_2,
+        }
+        return level_methods.get(Levels.current_level, self.win)()
+
+    def next_level(self):
+        Levels.current_level += 1
+        return self.get_level()
+    
+    def win(self):
+         pygame.display.set_caption("YOU WINNNNNNN!")
+         timed_text(screen, 5, "You have completed all levels!")
+
+
+    def level_1(self):
+        frequency = 600
+        speed_multiplier = 6
+        bullets = 200
+        goal_points = 100
+        return frequency, speed_multiplier, bullets, goal_points
+
+    def level_2(self):
+        frequency = 600
+        speed_multiplier = 6.5
+        bullets = 175
+        goal_points = 120
+        return frequency, speed_multiplier, bullets, goal_points
+
+level_attributes = Levels()
+
+frequency, speed_multiplier, bullets, goal_points = level_attributes.get_level()
+
+
 level_mode = True
 infinite = "infinite"
 levels = "levels"
 max_level_infinite = False
-if button_input(screen, "infinite", "levels") == "infinite":
+if button_input(screen, infinite, levels) == infinite:
     caption = f"{points} points, {hearts} hearts"
     level_mode = False
 else:   
-    bullets = 200
-    caption = f"{points} points, {hearts} hearts, {100 - points} to victory, {bullets} bullets left"
+    caption = f"{points} points, {hearts} hearts, {goal_points - points} to victory, {bullets} bullets left"
 
 
 bullets_group = pygame.sprite.Group()
-
-
 meteorites_group = pygame.sprite.Group()
-meteorites_group.add(Meteorite())
 METEOR_EVENT = pygame.USEREVENT + 1
-pygame.time.set_timer(METEOR_EVENT, 600)
+
+meteorites_group.add(Meteorite(speed_multiplier))
+pygame.time.set_timer(METEOR_EVENT, frequency)
+
 
 
 background = pygame.image.load("images/space background.jfif")
@@ -61,9 +104,8 @@ background = pygame.transform.scale(background, (WIDTH, HEIGHT))
 pygame.display.set_caption(caption)
 
 pygame.mouse.set_visible(False)
-pygame.event.set_grab(True)  # This will keep the mouse inside the game window
+pygame.event.set_grab(True) # This will keep the mouse inside the game window
 clock = pygame.time.Clock()
-
 running = True
 while running:
     for event in pygame.event.get():
@@ -91,7 +133,7 @@ while running:
 
         elif event.type == METEOR_EVENT:
             #print("New meteor spawned")
-            new_meteor = Meteorite()
+            new_meteor = Meteorite(speed_multiplier)
             meteorites_group.add(new_meteor)
             #print(f"Total meteors: {len(meteorites_group.sprites())}")
 
@@ -112,7 +154,7 @@ while running:
 
     # Update caption based on game mode
     if level_mode:
-        caption = f"{points} points, {hearts} hearts, {100 - points} to victory, {bullets} bullets left"
+        caption = f"{points} points, {hearts} hearts, {goal_points - points} to victory, {bullets} bullets left, level {Levels.current_level}"
     else:
         caption = f"{points} points, {hearts} hearts"
     pygame.display.set_caption(caption)
@@ -130,10 +172,6 @@ while running:
         hearts -= meteor.hearts_decrease
         buzzer_sound.play()
 
-
-    # if meteors_passed:
-    #     hearts -= len(meteors_passed)
-
     if hearts <= 0:
         if level_mode is True:
             pygame.display.set_caption("LOOOOSER!!!!!!")
@@ -149,22 +187,31 @@ while running:
             timed_text(screen, 5, f"bruh only {points} points")
         break
 
-    if points >= 100 and level_mode is True:
-        pygame.display.set_caption("YOU WINNNNNNN!")
-        timed_text(screen, 5, "YOU WIN")
-        break
+    if points >= goal_points and level_mode is True:
+        try:
+            # Clear all sprites before setting up next level
+            bullets_group.empty()
+            meteorites_group.empty()  # Clear existing meteors for new level
+            
+            pygame.display.set_caption("YOU WINNNNNNN!")
+            hearts = Decimal('10')
+            points = 0
+            frequency, speed_multiplier, bullets, goal_points = level_attributes.next_level()
+           
+            pygame.time.set_timer(METEOR_EVENT, 100000) # A bunch of meteors would spawn at once otherwise
+            timed_text(screen, 5, "On the next level!")
+            
+            # meteorites_group.add(Meteorite(speed_multiplier))
+            pygame.time.set_timer(METEOR_EVENT, frequency)
+            continue
+        except TypeError:
+            level_attributes.win()
+            break
+
 
     elif level_mode is False and points != previous_points:
-        # if points >= 400:  
-        #     spawn_delay = 200
-        # elif points >= 300:
-        #     spawn_delay = 300
-        # elif points >= 200:
-        #     spawn_delay = 400
-        # elif points >= 100:
-        #     spawn_delay = 500
-        # else:
-        #     spawn_delay = 600  #
+    
+        ## spawn_delay calculation for infinite mode
         spawn_delay = max(600 - 100 * (int(points) // 100), 250)  
 
         pygame.time.set_timer(METEOR_EVENT, spawn_delay)
@@ -185,3 +232,4 @@ while running:
 
 pygame.quit()
 sys.exit()
+
